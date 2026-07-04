@@ -1,0 +1,200 @@
+{
+  "summary": {
+    "total": 5,
+    "solved": 4,
+    "score": 0.8,
+    "n_candidates": 3,
+    "retries": 3,
+    "model": "gemma-4-31b-it",
+    "timeout": 10.0,
+    "max_tests": 0
+  },
+  "results": [
+    {
+      "question_id": "556eb10bbb584e5dc57d787eede0ca725d3d509ff39849a89b568e4ca9f2dc8e",
+      "title": "count-the-number-of-infection-sequences",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "fn_name": "numberOfSequence",
+      "solved": true,
+      "num_tests": 14,
+      "tests_passed": 14,
+      "first_failure": null,
+      "solved_via": "best_of_n",
+      "best_candidate_idx": 0,
+      "best_candidate_temp": 0.2,
+      "code": "from typing import List\n\nclass Solution:\n    def numberOfSequence(self, n: int, sick: List[int]) -> int:\n        \"\"\"\n        The problem asks for the number of possible infection sequences for children who are not initially infected.\n        The sick children divide the non-infected children into several contiguous segments.\n        \n        Let the sick children's positions be s_0, s_1, ..., s_{k-1}.\n        The segments of non-infected children are:\n        1. From 0 to s_0 - 1 (length L_0 = s_0)\n        2. From s_0 + 1 to s_1 - 1 (length L_1 = s_1 - s_0 - 1)\n        ...\n        k. From s_{k-2} + 1 to s_{k-1} - 1 (length L_{k-1} = s_{k-1} - s_{k-2} - 1)\n        k+1. From s_{k-1} + 1 to n - 1 (length L_k = n - 1 - s_{k-1})\n        \n        For the end segments (L_0 and L_k), there is only 1 way to order the infections within the segment.\n        For each middle segment (L_1 to L_{k-1}), if the length L_i > 0, there are 2^(L_i - 1) ways to order the infections.\n        \n        The total number of non-infected children is M = n - len(sick).\n        The number of ways to interleave the infection sequences of all segments is given by the multinomial coefficient:\n        M! / (L_0! * L_1! * ... * L_k!)\n        \n        The total number of possible infection sequences is:\n        (M! / (L_0! * L_1! * ... * L_k!)) * Product_{i=1 to k-1} (2^(L_i - 1) if L_i > 0 else 1)\n        \"\"\"\n        MOD = 10**9 + 7\n        k = len(sick)\n        M = n - k\n        \n        # Precompute factorials and their modular inverses\n        fact = [1] * (n + 1)\n        for i in range(2, n + 1):\n            fact[i] = (fact[i - 1] * i) % MOD\n            \n        inv_fact = [1] * (n + 1)\n        inv_fact[n] = pow(fact[n], MOD - 2, MOD)\n        for i in range(n - 1, -1, -1):\n            inv_fact[i] = (inv_fact[i + 1] * (i + 1)) % MOD\n            \n        # Calculate lengths of segments\n        L = []\n        L.append(sick[0]) # L_0\n        for i in range(1, k):\n            L.append(sick[i] - sick[i-1] - 1) # L_1 to L_{k-1}\n        L.append(n - 1 - sick[-1]) # L_k\n        \n        # Calculate the multinomial coefficient and the 2^(L_i-1) factors\n        ans = fact[M]\n        for i in range(len(L)):\n            ans = (ans * inv_fact[L[i]]) % MOD\n            \n        # Multiply by 2^(L_i - 1) for middle segments where L_i > 0\n        for i in range(1, len(L) - 1):\n            if L[i] > 0:\n                ans = (ans * pow(2, L[i] - 1, MOD)) % MOD\n                \n        return ans",
+      "n_candidates": 3,
+      "all_scores": [
+        {
+          "idx": 0,
+          "temp": 0.2,
+          "tests_passed": 14,
+          "solved": true
+        },
+        {
+          "idx": 1,
+          "temp": 0.6,
+          "tests_passed": 14,
+          "solved": true
+        },
+        {
+          "idx": 2,
+          "temp": 0.8,
+          "tests_passed": 14,
+          "solved": true
+        }
+      ]
+    },
+    {
+      "question_id": "ef2c6b4ab2f09b2f310eff0a1e7c7e22e9ed12a554aa667dc9d7162fdb123f50",
+      "title": "maximize-the-number-of-partitions-after-operations",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "fn_name": "maxPartitionsAfterOperations",
+      "solved": false,
+      "num_tests": 15,
+      "tests_passed": 14,
+      "first_failure": {
+        "index": 0,
+        "type": "WRONG_ANSWER",
+        "input": "\"accca\"\n2",
+        "expected": "3",
+        "got": "2"
+      },
+      "solved_via": "best_of_n",
+      "best_candidate_idx": "retry2",
+      "best_candidate_temp": 0.2,
+      "code": "import sys\n\n# Increase recursion depth for deep DP trees as the string length can be up to 10^4\nsys.setrecursionlimit(20000)\n\nclass Solution:\n    def maxPartitionsAfterOperations(self, s: str, k: int) -> int:\n        \"\"\"\n        The problem asks for the maximum number of partitions we can obtain by changing at most one character.\n        A partition is defined as the longest prefix containing at most k distinct characters.\n        We use dynamic programming with memoization to explore all possible character changes and partitioning.\n        \"\"\"\n        n = len(s)\n        memo = {}\n\n        def dp(i, changed, mask):\n            \"\"\"\n            i: current index in the string s\n            changed: boolean (0 or 1), whether a character has already been changed\n            mask: bitmask representing the set of distinct characters in the current partition\n            \"\"\"\n            state = (i, changed, mask)\n            if state in memo:\n                return memo[state]\n            \n            # Base case: if we've reached the end of the string\n            if i == n:\n                # If the last partition was not empty, it counts as one partition\n                return 1 if mask != 0 else 0\n            \n            char_i_bit = 1 << (ord(s[i]) - ord('a'))\n            res = -float('inf')\n            \n            # Option 1: Do not change the character at index i\n            new_mask = mask | char_i_bit\n            # Count the number of distinct characters in the current partition\n            if bin(new_mask).count('1') <= k:\n                # The current character can be part of the current partition\n                res = max(res, dp(i + 1, changed, new_mask))\n            else:\n                # The current character forces the current partition to end\n                # The next partition starts at index i\n                res = max(res, 1 + dp(i, changed, 0))\n            \n            # Option 2: Change the character at index i (only if we haven't changed one yet)\n            if changed == 0:\n                # Case 2a: Change s[i] to a character already present in the current partition mask\n                if mask != 0:\n                    # Changing s[i] to any character already in the mask keeps the mask the same\n                    # and allows the partition to continue.\n                    res = max(res, dp(i + 1, 1, mask))\n                \n                # Case 2b: Change s[i] to a character NOT present in the current partition mask\n                mask_count = bin(mask).count('1')\n                if mask_count < k:\n                    # If the current mask has fewer than k characters, adding a new character\n                    # will not end the partition. However, picking a character already in the mask\n                    # is always better or equal to picking a new one (it keeps the mask smaller).\n                    # The only exception is when the mask is empty, in which case any character\n                    # we pick will be \"new\".\n                    if mask == 0:\n                        # Try all 26 possible lowercase English letters for the first character\n                        for c in range(26):\n                            res = max(res, dp(i + 1, 1, 1 << c))\n                else: # mask_count == k\n                    # If the current mask already has k characters, changing s[i] to any character\n                    # not in the mask will force the current partition to end.\n                    res = max(res, 1 + dp(i, 1, 0))\n            \n            memo[state] = res\n            return res\n\n        # Start the DP from index 0, with no character changed and an empty mask\n        return dp(0, 0, 0)",
+      "n_candidates": 3,
+      "all_scores": [
+        {
+          "idx": 0,
+          "temp": 0.2,
+          "tests_passed": 0,
+          "solved": false
+        },
+        {
+          "idx": 1,
+          "temp": 0.6,
+          "tests_passed": 12,
+          "solved": false
+        },
+        {
+          "idx": 2,
+          "temp": 0.8,
+          "tests_passed": 13,
+          "solved": false
+        }
+      ]
+    },
+    {
+      "question_id": "db5240d8bb9da989f3ffea465538592857f8fa5b7d4293579356c8456253e721",
+      "title": "palindrome-rearrangement-queries",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "fn_name": "canMakePalindromeQueries",
+      "solved": true,
+      "num_tests": 15,
+      "tests_passed": 15,
+      "first_failure": null,
+      "solved_via": "best_of_n",
+      "best_candidate_idx": 1,
+      "best_candidate_temp": 0.6,
+      "code": "from typing import List\n\nclass Solution:\n    def canMakePalindromeQueries(self, s: str, queries: List[List[int]]) -> List[bool]:\n        n = len(s)\n        m = n // 2\n        L = s[:m]\n        R = s[n-1:m-1:-1] if m > 0 else \"\"\n        \n        # Precompute prefix sums for each character in L and R\n        # prefL[char_idx][i] is the count of character char_idx in L[0...i-1]\n        prefL = [[0] * (m + 1) for _ in range(26)]\n        prefR = [[0] * (m + 1) for _ in range(26)]\n        \n        for i in range(m):\n            for char_idx in range(26):\n                prefL[char_idx][i+1] = prefL[char_idx][i]\n                prefR[char_idx][i+1] = prefR[char_idx][i]\n            prefL[ord(L[i]) - ord('a')][i+1] += 1\n            prefR[ord(R[i]) - ord('a')][i+1] += 1\n            \n        def get_count(pref, char_idx, a, b):\n            if a > b:\n                return 0\n            return pref[char_idx][b + 1] - pref[char_idx][a]\n            \n        # Precompute differences between L and R\n        diff = [0] * m\n        for i in range(m):\n            if L[i] != R[i]:\n                diff[i] = 1\n        \n        prefDiff = [0] * (m + 1)\n        for i in range(m):\n            prefDiff[i+1] = prefDiff[i] + diff[i]\n            \n        def get_diff_sum(a, b):\n            if a > b:\n                return 0\n            return prefDiff[b + 1] - prefDiff[a]\n            \n        total_diffs = prefDiff[m]\n        results = []\n        \n        for q in queries:\n            a, b, c, d = q\n            # Map c, d (indices in s) to indices in R (reversed right half)\n            # s[c] is at index n-1-c in R\n            # s[d] is at index n-1-d in R\n            cp = n - 1 - d\n            dp = n - 1 - c\n            \n            # Condition 1: All i where L[i] != R[i] must be in [a, b] U [cp, dp]\n            inter_a = max(a, cp)\n            inter_b = min(b, dp)\n            \n            diffs_in_union = get_diff_sum(a, b) + get_diff_sum(cp, dp) - get_diff_sum(inter_a, inter_b)\n            if total_diffs != diffs_in_union:\n                results.append(False)\n                continue\n            \n            # Condition 2: Check if characters can be rearranged to match\n            possible = True\n            intersection_len = max(0, inter_b - inter_a + 1)\n            sum_min_rem = 0\n            \n            for char_idx in range(26):\n                # characters in L[a...b] that must be used to match fixed R[i]\n                # i.e., i is in [a, b] but not in [cp, dp]\n                neededL = get_count(prefR, char_idx, a, b) - get_count(prefR, char_idx, inter_a, inter_b)\n                # characters in R[cp...dp] that must be used to match fixed L[i]\n                # i.e., i is in [cp, dp] but not in [a, b]\n                neededR = get_count(prefL, char_idx, cp, dp) - get_count(prefL, char_idx, inter_a, inter_b)\n                \n                # Available characters in L[a...b] and R[cp...dp]\n                availL = get_count(prefL, char_idx, a, b)\n                availR = get_count(prefR, char_idx, cp, dp)\n                \n                remL = availL - neededL\n                remR = availR - neededR\n                \n                if remL < 0 or remR < 0:\n                    possible = False\n                    break\n                sum_min_rem += min(remL, remR)\n            \n            if possible and sum_min_rem == intersection_len:\n                results.append(True)\n            else:\n                results.append(False)\n                \n        return results",
+      "n_candidates": 3,
+      "all_scores": [
+        {
+          "idx": 0,
+          "temp": 0.2,
+          "tests_passed": 15,
+          "solved": true
+        },
+        {
+          "idx": 1,
+          "temp": 0.6,
+          "tests_passed": 15,
+          "solved": true
+        },
+        {
+          "idx": 2,
+          "temp": 0.8,
+          "tests_passed": 15,
+          "solved": true
+        }
+      ]
+    },
+    {
+      "question_id": "832eb791ff0dae774b2f1d75ba01356d9f49fead0dacaa466d83fb1e59a8dd78",
+      "title": "find-maximum-non-decreasing-array-length",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "fn_name": "findMaximumLength",
+      "solved": true,
+      "num_tests": 15,
+      "tests_passed": 15,
+      "first_failure": null,
+      "solved_via": "best_of_n",
+      "best_candidate_idx": 1,
+      "best_candidate_temp": 0.6,
+      "code": "from collections import deque\nfrom typing import List\n\nclass Solution:\n    def findMaximumLength(self, nums: List[int]) -> int:\n        \"\"\"\n        The goal is to partition the array into the maximum number of contiguous subarrays \n        such that their sums are non-decreasing.\n        \n        Let P[i] be the prefix sum of the first i elements.\n        Let f[i] be the maximum number of subarrays the prefix nums[0...i-1] can be partitioned into.\n        Let g[i] be the minimum possible sum of the last subarray in such a partition.\n        \n        For a prefix of length i, we want to find the largest j < i such that the sum of the \n        subarray from j to i-1 is at least the last sum of the partition of the prefix of length j:\n        P[i] - P[j] >= g[j]  =>  P[i] >= P[j] + g[j]\n        \n        Let h[j] = P[j] + g[j]. We want the largest j < i such that h[j] <= P[i].\n        If we find the largest such j, then f[i] = f[j] + 1 and g[i] = P[i] - P[j].\n        \n        To efficiently find the largest j, we maintain a queue of candidate indices.\n        Since P[i] is strictly increasing, the largest j that satisfies h[j] <= P[i]\n        will also non-strictly increase as i increases.\n        We maintain the queue such that indices j are in increasing order and \n        their corresponding h[j] values are also strictly increasing.\n        \"\"\"\n        n = len(nums)\n        P = [0] * (n + 1)\n        f = [0] * (n + 1)\n        g = [0] * (n + 1)\n        h = [0] * (n + 1)\n        \n        # Initialize prefix sums\n        for i in range(n):\n            P[i + 1] = P[i] + nums[i]\n            \n        # q stores indices j that could potentially be the largest j for some future i.\n        # We maintain q such that h[q[k]] is strictly increasing.\n        q = deque([0])\n        \n        for i in range(1, n + 1):\n            # 1. Find the largest j < i such that h[j] <= P[i].\n            # Since P[i] increases and q is ordered by j, if h[q[1]] <= P[i], \n            # q[1] is a better candidate than q[0] (larger j and still satisfies the condition).\n            while len(q) > 1 and h[q[1]] <= P[i]:\n                q.popleft()\n            \n            j = q[0]\n            f[i] = f[j] + 1\n            g[i] = P[i] - P[j]\n            h[i] = P[i] + g[i]\n            \n            # 2. Add i to the candidate queue.\n            # If h[q[-1]] >= h[i], then i is a better candidate than q[-1] \n            # because i is larger and h[i] is smaller (easier to satisfy).\n            while q and h[q[-1]] >= h[i]:\n                q.pop()\n            q.append(i)\n            \n        return f[n]",
+      "n_candidates": 3,
+      "all_scores": [
+        {
+          "idx": 0,
+          "temp": 0.2,
+          "tests_passed": 15,
+          "solved": true
+        },
+        {
+          "idx": 1,
+          "temp": 0.6,
+          "tests_passed": 15,
+          "solved": true
+        },
+        {
+          "idx": 2,
+          "temp": 0.8,
+          "tests_passed": 15,
+          "solved": true
+        }
+      ]
+    },
+    {
+      "question_id": "23132a8725620697e72843b28d711947911252925ddaec701e17d85564165c4f",
+      "title": "apply-operations-to-maximize-frequency-score",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "fn_name": "maxFrequencyScore",
+      "solved": true,
+      "num_tests": 14,
+      "tests_passed": 14,
+      "first_failure": null,
+      "solved_via": "best_of_n",
+      "best_candidate_idx": 1,
+      "best_candidate_temp": 0.6,
+      "code": "from typing import List\n\nclass Solution:\n    def maxFrequencyScore(self, nums: List[int], k: int) -> int:\n        \"\"\"\n        To maximize the frequency of an element, we want to find the longest subarray \n        that can be made equal to its median within k operations.\n        The cost to make all elements in a sorted subarray [i, i+L-1] equal to \n        the median (nums[mid] where mid = i + L // 2) is minimized.\n        \"\"\"\n        nums.sort()\n        n = len(nums)\n        \n        # Precompute prefix sums for O(1) range sum queries\n        prefix_sum = [0] * (n + 1)\n        for i in range(n):\n            prefix_sum[i + 1] = prefix_sum[i] + nums[i]\n            \n        def check(L: int) -> bool:\n            \"\"\"\n            Check if any subarray of length L can be made equal to its median \n            within k operations.\n            \"\"\"\n            for i in range(n - L + 1):\n                # Median index for the subarray starting at i with length L\n                mid_idx = i + L // 2\n                median = nums[mid_idx]\n                \n                # Cost to make elements to the left of the median equal to the median\n                left_count = mid_idx - i\n                left_sum = prefix_sum[mid_idx] - prefix_sum[i]\n                left_cost = left_count * median - left_sum\n                \n                # Cost to make elements to the right of the median equal to the median\n                right_count = (i + L - 1) - mid_idx\n                right_sum = prefix_sum[i + L] - prefix_sum[mid_idx + 1]\n                right_cost = right_sum - right_count * median\n                \n                if left_cost + right_cost <= k:\n                    return True\n            return False\n\n        # Binary search for the maximum possible frequency L\n        low = 1\n        high = n\n        ans = 1\n        while low <= high:\n            mid_L = (low + high) // 2\n            if check(mid_L):\n                ans = mid_L\n                low = mid_L + 1\n            else:\n                high = mid_L - 1\n                \n        return ans",
+      "n_candidates": 3,
+      "all_scores": [
+        {
+          "idx": 0,
+          "temp": 0.2,
+          "tests_passed": 14,
+          "solved": true
+        },
+        {
+          "idx": 1,
+          "temp": 0.6,
+          "tests_passed": 14,
+          "solved": true
+        },
+        {
+          "idx": 2,
+          "temp": 0.8,
+          "tests_passed": 14,
+          "solved": true
+        }
+      ]
+    }
+  ]
+}
